@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agentic AI Risk Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" onerror="window._libError=true"></script>
+<style>
+:root{--navy:#1F3864;--blue:#2E5597;--ink:#1d2433;--muted:#5b6475;--line:#dde3ec;--bg:#f5f7fb;--card:#fff;--soft:#eaf0f8;
+--low:#C6EFCE;--lowT:#1e6b34;--med:#FFEB9C;--medT:#7a5c00;--high:#F8CBAD;--highT:#8a3b12;--crit:#E06666;--critT:#fff;--gap:#c0392b;--ok:#2e7d4f}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.45}
+header{background:var(--navy);color:#fff;padding:22px 16px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+header .wrap{padding:0}
+header h1{margin:0;font-size:24px;letter-spacing:.2px}
+header p{margin:4px 0 0;opacity:.85}
+main{padding:20px 0 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:18px}
+.card h2{margin:0 0 4px;font-size:17px;color:var(--navy)}
+.card .sub{margin:0 0 14px;color:var(--muted);font-size:13px}
+.btn{display:inline-block;border:1px solid var(--blue);background:var(--blue);color:#fff;border-radius:7px;padding:8px 14px;font-size:13px;cursor:pointer;margin:4px 6px 4px 0}
+.btn.ghost{background:#fff;color:var(--blue)}
+.drop{border:2px dashed #aab6c8;border-radius:10px;padding:26px;text-align:center;background:#fafcff}
+.drop.over{background:var(--soft);border-color:var(--blue)}
+.hidden{display:none!important}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.kpi .v{font-size:26px;font-weight:700}
+.kpi .l{color:var(--muted);font-size:12px}
+.z-Low{background:var(--low);color:var(--lowT)}.z-Medium{background:var(--med);color:var(--medT)}.z-High{background:var(--high);color:var(--highT)}.z-Critical{background:var(--crit);color:var(--critT)}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-weight:600;font-size:12px;white-space:nowrap}
+.matrix{display:grid;grid-template-columns:120px repeat(3,1fr);gap:6px}
+.matrix .ch,.matrix .rh{font-weight:600;font-size:12px;color:var(--muted);display:flex;align-items:center}
+.matrix .ch{justify-content:center;text-align:center;padding:4px}
+.cell{min-height:110px;border-radius:8px;padding:8px;position:relative;min-width:0;overflow-wrap:anywhere}
+.matrix>*{min-width:0}
+.cell .zl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;opacity:.75}
+.chip{display:block;margin-top:6px;background:#fff;color:var(--ink);border-radius:6px;padding:4px 7px;font-size:12px;border-left:6px solid #999;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.chip b{font-weight:600}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{background:var(--navy);color:#fff;text-align:left;font-weight:600;padding:7px 8px;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}
+tr.click{cursor:pointer}tr.click:hover td{background:#f3f6fb}
+.hm td.c{text-align:center;font-weight:600;min-width:64px}
+.on{background:#F8CBAD;color:#8a3b12}.off{background:#f4f6f9;color:#9aa3b2}
+.bar{display:flex;height:18px;border-radius:5px;overflow:hidden;background:#eef1f6;min-width:160px}
+.bar span{display:block;height:100%}
+.b-ok{background:var(--ok)}.b-gap{background:var(--gap)}.b-na{background:#c9d0db}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.grid2>*{min-width:0}
+.verdict{border-radius:10px;padding:14px 16px;margin:10px 0}
+.verdict h3{margin:0 0 4px;font-size:16px}
+.path{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 4px}
+.path .step{background:var(--soft);border-radius:6px;padding:5px 9px;font-size:12px}
+.path .arr{color:var(--muted)}
+.risk{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:6px}
+.risk .fam{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.gapitem{border-left:4px solid var(--gap);background:#fdf3f2;padding:8px 10px;border-radius:0 6px 6px 0;margin-bottom:6px}
+.gapitem .ref{font-size:12px;color:var(--muted)}
+.rec{padding:10px 12px;border-radius:8px;background:var(--soft);margin-bottom:8px}
+select{padding:7px 9px;border-radius:7px;border:1px solid var(--line);font-size:14px;max-width:100%}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:12px}
+.toolbar .info{color:var(--muted);margin-right:auto}
+footer{color:var(--muted);font-size:12px;padding:10px 0 30px}
+.err{background:#fdecea;color:#8a1c1c;border-radius:8px;padding:10px;margin-top:10px}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}.matrix{grid-template-columns:70px repeat(3,1fr)}.cell{min-height:90px;padding:6px}.chip{font-size:11px}header h1{font-size:20px}}
+@media print{body{background:#fff}.noprint,.toolbar,#upload{display:none!important}.card{break-inside:avoid;border-color:#ccc}header{-webkit-print-color-adjust:exact;print-color-adjust:exact}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Agentic AI Risk Dashboard</h1>
+<p>Portfolio view of agentic AI projects assessed with the Agentic AI Project Risk Self-Assessment Template</p>
+</div></header>
+<main class="wrap">
+
+<section class="card" id="upload">
+<h2>Load assessments</h2>
+<p class="sub">Upload one completed workbook per project. You can select several files at once. Files are read in your browser only and are not sent anywhere.</p>
+<div class="drop" id="drop">
+<p><strong>Drag and drop .xlsx files here</strong>, or</p>
+<label class="btn">Choose files<input type="file" id="file" accept=".xlsx" multiple hidden></label>
+<button class="btn ghost" id="sampleBtn">Load examples (8 California use cases + 4 illustrations)</button>
+<p class="sub" style="margin-top:10px">Each file must keep the template's sheets: Project Profile, Risk Profile, and Controls.</p>
+</div>
+<div id="errors"></div>
+</section>
+
+<div id="dash" class="hidden">
+<div class="toolbar noprint">
+<span class="info" id="info"></span>
+<label class="btn ghost">Add files<input type="file" id="file2" accept=".xlsx" multiple hidden></label>
+<button class="btn ghost" id="csvBtn">Download summary (CSV)</button>
+<button class="btn ghost" onclick="window.print()">Print or save as PDF</button>
+<button class="btn ghost" id="clearBtn">Start over</button>
+</div>
+
+<div class="kpis" id="kpis"></div>
+
+<section class="card">
+<h2>1. Portfolio risk matrix</h2>
+<p class="sub">Each project sits where it starts: impact if wrong (rows) by freedom to act (columns). The colored edge and label show its final zone after amplifiers. Click a project for details.</p>
+<div class="matrix" id="matrix"></div>
+<div class="legend"><span><i class="z-Low"></i>Low</span><span><i class="z-Medium"></i>Medium</span><span><i class="z-High"></i>High</span><span><i class="z-Critical"></i>Critical</span><span>▲1 / ▲2 = risk level raised by amplifiers (the box does not move)</span></div>
+</section>
+
+<section class="card">
+<h2>2. Project summary</h2>
+<p class="sub">Control readiness is the share of controls required for the project's final zone that are in place.</p>
+<div class="tw"><table id="summary"></table></div>
+</section>
+
+<div class="grid2">
+<section class="card">
+<h2>3. Amplifiers</h2>
+<p class="sub">Factors that make an agent riskier. They raise the risk level, not the box: two or three raise it one step, four or five raise it two steps (Low → Medium → High → Critical).</p>
+<div class="tw"><table class="hm" id="amps"></table></div>
+</section>
+<section class="card">
+<h2>4. Risks to watch</h2>
+<p class="sub">Risks flagged by each project's answers. Reliability applies to every agent.</p>
+<div class="tw"><table class="hm" id="risks"></table></div>
+</section>
+</div>
+
+<section class="card">
+<h2>5. Control readiness</h2>
+<p class="sub">Required controls for each project's zone: in place, gap, or not yet answered. The table shows readiness by theme.</p>
+<div class="tw"><table id="ready"></table></div>
+<div class="legend"><span><i class="b-ok"></i>In place</span><span><i class="b-gap"></i>Gap (No or Unsure)</span><span><i class="b-na"></i>Not answered</span></div>
+<div class="tw" style="margin-top:14px"><table class="hm" id="themes"></table></div>
+</section>
+
+<section class="card">
+<h2>6. Most common control gaps</h2>
+<p class="sub">Controls missing most often among the projects that require them. These are good candidates for shared, statewide fixes.</p>
+<div class="tw"><table id="topgaps"></table></div>
+</section>
+
+<section class="card">
+<h2>7. Recommendations for leadership</h2>
+<p class="sub">Generated from the results. Review them with the project owners before acting.</p>
+<div id="recs"></div>
+</section>
+
+<section class="card" id="detailCard">
+<h2>8. Project deep-dive</h2>
+<p class="sub">Choose a project to see its risk path, the risks to watch, its open gaps, and where to focus.</p>
+<select id="pick"></select>
+<div id="detail"></div>
+</section>
+</div>
+
+<footer>
+Agentic AI Risk Dashboard · Draft v1.0 · Built on the NIST AI Risk Management Framework 1.0, EU AI Act, Canada Algorithmic Impact Assessment, Singapore Model AI Governance Framework for Agentic AI, OWASP Top 10 for LLM Applications, California SIMM 5305-F, California Enterprise Architecture Framework, and the International AI Safety Report (2025). Examples include real California use cases scored only from public information; these scores are illustrative and are not CDT's assessment. Other examples are hypothetical.
+</footer>
+</main>
+
+<script>
+const BANK = {"risk": [["I1", "Impact if wrong", "Could the agent's work affect a resident's rights, benefits, safety, or legal status?", "High impact", "Rights-affecting work needs the most care (EU AI Act, Annex III high-risk uses)."], ["I2", "Impact if wrong", "Could harm happen before a person has a chance to review or contest it?", "High impact", "Harm that lands before review is hard to fix (Royal Commission into the Robodebt Scheme, 2023)."], ["I3", "Impact if wrong", "Could a mistake affect public money, security, legal documents, or the work of other departments?", "Medium impact", "Operational, financial, and security harm."], ["I4", "Impact if wrong", "Would a mistake be hard to undo (for example, a sent message, a deleted record, or a changed permission)?", "Medium impact", "Low reversibility favours stronger checks before launch (NIST AI RMF 1.0, Map and Manage)."], ["F1", "Freedom to act", "Can the agent take actions in systems (send, submit, create, change, approve, or delete), not only give information, drafts, or recommendations to a person who then decides?", "Level 2 or higher", "A model with tools can take harmful actions, not only produce text (OWASP Top 10 for LLM Applications, Excessive Agency)."], ["F2", "Freedom to act", "Can the agent take important actions without a person approving each one first?", "Level 3", "Acting alone removes the human checkpoint before harm."], ["M1", "Amplifiers", "Wide reach: will the agent work in a shared capability used by many departments, or statewide?", "Amplifier", "Core, shared capabilities spread one error widely (CA EA Framework)."], ["M2", "Amplifiers", "Low observability: could the agent's mistakes be hard to notice, or take a long time to show?", "Amplifier", "Hidden errors can run for months before anyone notices (NIST AI RMF 1.0, Measure)."], ["M3", "Amplifiers", "Untrusted input: will the agent read content from outside the team, such as emails, web pages, or documents from residents or vendors?", "Amplifier", "Hidden instructions in content can hijack an agent (OWASP Top 10 for LLM Applications, Prompt Injection)."], ["M4", "Amplifiers", "Sensitive access: can the agent reach personal or confidential data, credentials, or systems that control other systems?", "Amplifier", "Broad access lets any error or attack go further (SIMM 5305-F data types)."], ["M5", "Amplifiers", "Outside change: can the vendor update the model or tools without the state's approval?", "Amplifier", "Behaviour can change without anyone at the state deciding it."]], "controls": [["C1", "Govern", "Ownership and accountability", "Is there a named owner who is accountable for the agent's results?", "Low", "No one answers for the agent's mistakes.", "Name a business owner and a technical owner in the project charter.", "NIST AI RMF 1.0, Govern"], ["C2", "Govern", "Ownership and accountability", "Has a SIMM 5305-F GenAI risk assessment been completed for this project?", "Low", "The project skips the state's required review.", "Complete SIMM 5305-F and submit it through the CDT IT Service Portal.", "SIMM 5305-F (CDT Office of Information Security)"], ["C3", "Govern", "Ownership and accountability", "Has a legal and policy review confirmed that the agent's actions are allowed?", "Medium", "The agent may act outside legal authority.", "Ask legal counsel to review each action type the agent can take.", "Moffatt v. Air Canada (2024); California EO N-12-23"], ["C4", "Govern", "Ownership and accountability", "Has the department's labor relations office been informed?", "Medium", "Changes to staff work may break labor rules and lose worker trust.", "Share the plan with the labor relations officer before the pilot.", "SIMM 5305-F Labor Relations Engagement"], ["C5", "Govern", "Scope and limits", "Is there a written list of what the agent may do and must never do?", "Low", "The agent's limits are unclear to staff and vendors.", "Write an allowed-actions list and a never-do list, and review them with the owner.", "Singapore Model AI Governance Framework for Agentic AI (bound risks upfront)"], ["C6", "Govern", "Scope and limits", "Does the agent have only the access and permissions this task needs?", "Medium", "Any error or attack reaches more systems than needed.", "Apply least privilege: remove all access not needed for the listed actions.", "NIST SP 800-53 AC-6 (least privilege); OWASP LLM Top 10, Excessive Agency"], ["C7", "Before deployment", "Testing and evaluation", "Has the agent been tested on realistic cases, including unusual ones?", "Medium", "Reliability problems appear only after launch.", "Build a test set of real-looking and edge cases, and set a pass threshold.", "NIST AI RMF 1.0 (valid and reliable)"], ["C8", "Before deployment", "Testing and evaluation", "Has the agent been tested for prompt injection and misuse (red-teaming)?", "Medium", "Hidden instructions could hijack the agent.", "Red-team with direct and indirect prompt injection before launch.", "OWASP Top 10 for LLM Applications, Prompt Injection"], ["C9", "Before deployment", "Testing and evaluation", "Have results been checked for unfair differences across groups (bias testing)?", "High", "Unfair outcomes may reach residents at scale.", "Test outcomes across groups and regions, and document fixes.", "NIST SP 1270 (managing bias in AI)"], ["C10", "Before deployment", "Testing and evaluation", "Has baseline data (time on task, error rate) been collected before launch?", "Low", "The project cannot show value or detect decline.", "Measure time on task, rework, and error rate before the agent starts.", "PIL team proposal (burden reduction baseline)"], ["C11", "Before deployment", "Design safeguards", "Is content from outside sources kept separate from the agent's instructions?", "Medium", "Untrusted text can act as a command.", "Separate trusted instructions from untrusted content in the design.", "OWASP Top 10 for LLM Applications, Prompt Injection"], ["C12", "Before deployment", "Design safeguards", "Can the service continue without the agent if it fails (manual fallback)?", "Medium", "An outage or error stops the service.", "Keep and test a manual process that staff can switch to.", "SIMM 5305-F mandatory safeguards (services not contingent on the system)"], ["C13", "During deployment", "Human oversight", "Must a person approve important actions before they happen?", "Medium", "Consequential actions happen with no checkpoint.", "Require approval for every action on the never-without-approval list.", "Singapore Model AI Governance Framework for Agentic AI; OWASP LLM Top 10, Excessive Agency"], ["C14", "During deployment", "Human oversight", "Do reviewers have the authority, time, and skill to override or pause the agent without penalty?", "High", "Human review becomes a rubber stamp.", "Give reviewers clear override authority, time targets, and training.", "EU AI Act, Article 14 (human oversight)"], ["C15", "During deployment", "Human oversight", "Is there a record of what the agent recommended and whether it was accepted or rejected?", "High", "Decisions cannot be explained or audited.", "Log each recommendation, the reviewer's choice, and the reason.", "EU AI Act, Articles 12 and 14 (record-keeping, human oversight)"], ["C16", "During deployment", "Human oversight", "Are approval and override rates tracked to spot rubber-stamping?", "High", "Overreliance goes unnoticed.", "Report approval and override rates monthly and investigate very high approval.", "EU AI Act, Article 14 (awareness of automation bias)"], ["C17", "During deployment", "Monitoring", "Are all agent actions logged in a format the security team can review?", "Low", "Incidents cannot be traced.", "Send agent action logs to the security team's log system (SIEM).", "SIMM 5305-F (logs in non-proprietary format)"], ["C18", "During deployment", "Monitoring", "Are error rates and unusual behaviour monitored regularly?", "Medium", "The agent may run wrong for months.", "Set error-rate thresholds and alerts, and review a sample of actions weekly.", "NIST AI RMF 1.0, Measure and Manage"], ["C19", "During deployment", "Monitoring", "Is there a kill switch that can stop the agent right away?", "Medium", "Harm continues while people search for a fix.", "Build and test a one-step shutdown that any owner can use.", "NIST AI RMF 1.0, Manage 2.4; OpenAI, Practices for Governing Agentic AI Systems (2023)"], ["C20", "During deployment", "Monitoring", "Are re-scoring triggers defined (new model version, new data, new scope, new law)?", "Medium", "Risk changes after launch without review.", "List the events that force a new assessment and assign who checks them.", "PIL team proposal (re-scoring triggers); SIMM 5305-F Part 2"], ["C21", "After harm", "Incident response", "Is there an easy way for users to report errors?", "Low", "Errors stay hidden.", "Add a report-a-problem link or form inside the workflow.", "NIST AI RMF 1.0, Manage 4"], ["C22", "After harm", "Incident response", "Is there an incident log and a way to roll back the agent's actions quickly?", "Medium", "Mistakes cannot be undone quickly.", "Keep an incident log and test a rollback procedure.", "NIST AI RMF 1.0, Manage 2.4"], ["C23", "After harm", "Incident response", "Is there a written incident playbook, including who to notify and when?", "High", "The response to serious harm is slow and unclear.", "Write a playbook with escalation steps, notification rules, and restart criteria.", "EU AI Act, Article 73 (serious incident reporting); NIST AI RMF 1.0, Manage 4.3"], ["C24", "After harm", "Incident response", "Can affected people get a plain explanation and a human review or appeal?", "High", "People cannot contest harmful results.", "Provide notice, reasons, and a path to independent human review.", "EU AI Act, Article 86 (right to explanation); Blueprint for an AI Bill of Rights (2022)"], ["C25", "People and trust", "Workforce", "Are staff trained to check the agent's work?", "Medium", "Staff cannot catch the agent's mistakes.", "Train users on the agent's limits and on how to verify outputs.", "SIMM 5305-F (tailored training); CalHR GenAI training"], ["C26", "People and trust", "Workforce", "Is there a plan to keep the staff skills needed to catch agent mistakes?", "High", "Skills fade and oversight weakens over time.", "Rotate staff through manual work and refresh training regularly.", "Autor, Levy and Murnane (2003), task-based view of work"], ["C27", "People and trust", "Workforce", "Were the workers who do this task consulted in the design?", "Medium", "The design misses real work and loses buy-in.", "Hold a short design session with workers and their representatives.", "SEIU Local 1000 position on worker involvement in AI"], ["C28", "People and trust", "Transparency", "Are users or residents told in plain language when an agent is involved?", "Medium", "People do not know AI shaped the result.", "Add a clear notice wherever agent outputs reach people.", "SIMM 5305-F (details of transparency); EU AI Act, Article 50"], ["C29", "People and trust", "Transparency", "Is the project listed in a public or internal AI inventory?", "High", "Oversight bodies and the public cannot see the agent.", "Register the project in the state's AI inventory with a short description.", "California AB 302 (2023), inventory of high-risk automated decision systems"]], "risks": [["Reliability", "Safety", ["ALWAYS"], "The agent gets the task wrong or invents facts."], ["Bias", "Safety", ["I1"], "Outcomes are worse for some groups."], ["Misalignment", "Safety", ["F2"], "The agent chases the measure instead of the real goal."], ["Overreliance", "Safety", ["F1", "M2"], "Staff stop checking the agent's work."], ["Prompt injection", "Security", ["M3"], "Hidden instructions in content hijack the agent."], ["Data poisoning", "Security", ["M3"], "Bad content in sources changes the agent's behaviour."], ["Excess permissions", "Security", ["M4"], "Too much access lets errors or attacks go further."], ["Model drift", "Security", ["M5"], "A vendor update changes behaviour without review."], ["Cascading errors", "Systemic", ["M1"], "One mistake spreads across departments."], ["Skill loss", "Systemic", ["F2"], "Staff lose the skills to catch mistakes."], ["Trust and accountability", "Systemic", ["I1", "I2"], "No one can explain or answer for results."]], "themes": ["Govern", "Before deployment", "During deployment", "After harm", "People and trust"], "zones": ["Low", "Medium", "High", "Critical"], "matrix": [[1, 1, 2], [1, 2, 3], [2, 3, 4]], "verdict": {"Low": "Proceed with a light process. Good candidate for a fast pilot and an early win.", "Medium": "Proceed with targeted controls: testing, least privilege, approval for important actions, and monitoring.", "High": "Proceed only after full pre-deployment evaluation, meaningful human oversight, and an incident playbook.", "Critical": "Do not deploy as designed. Reduce the agent's freedom, narrow its reach, or remove sensitive access, then re-assess."}, "focus": {"Low": ["Standard SIMM 5305-F review and a short scope statement.", "Basic logging and an easy way to report errors.", "Fix and learn. Measure time saved."], "Medium": ["Realistic testing, red-teaming if it reads outside content, least privilege.", "Approval for important actions, error monitoring, re-scoring triggers.", "Incident log and quick rollback."], "High": ["Full evaluation including bias testing, clear owner, playbook and kill switch.", "Meaningful human oversight and tracking of approval and override rates.", "Formal incident reporting, notice to affected people, independent review before restart."], "Critical": ["Do not deploy as designed.", "Redesign: lower freedom, narrow reach, or remove sensitive access.", "Re-assess the redesigned project before any pilot."]}, "sample": [{"type": "Real use case", "note": "Real use case: illustrative scoring from public information, not CDT's assessment. Controls not assessed.", "profile": {"Project name": "U1. Poppy (state digital assistant)", "Department / agency": "CDT Platform Services", "Business capability": "Drafting, research, summaries, data analysis (cross-cutting)", "Reach of capability": "Core", "What the agent does": "Statewide GenAI assistant for drafting, policy research, summaries, data analysis, and code. Staff use and check the outputs.", "Model / vendor": "Platform with about 10 vendor models", "Assessor(s)": "PIL team, illustrative scoring from public information", "Date of assessment": "2026-11-10"}, "risk": {"I1": "No", "I2": "No", "I3": "No", "I4": "No", "F1": "No", "F2": "No", "M1": "Yes", "M2": "No", "M3": "No", "M4": "Yes", "M5": "Yes"}, "controls": {"C1": "", "C2": "", "C3": "", "C4": "", "C5": "", "C6": "", "C7": "", "C8": "", "C9": "", "C10": "", "C11": "", "C12": "", "C13": "", "C14": "", "C15": "", "C16": "", "C17": "", "C18": "", "C19": "", "C20": "", "C21": "", "C22": "", "C23": "", "C24": "", "C25": "", "C26": "", "C27": "", "C28": "", "C29": ""}}, {"type": "Real use case", "note": "Real use case: illustrative scoring from public information, not CDT's assessment. Controls not assessed.", "profile": {"Project name": "U2. Tax call-center assistant", "Department / agency": "CDTFA", "Business capability": "Customer contact, knowledge retrieval", "Reach of capability": "Distinct", "What the agent does": "Searches more than 16,000 pages of program guidance to help staff answer taxpayer calls and chats. Staff review answers.", "Model / vendor": "Anthropic Claude through an integrator", "Assessor(s)": "PIL team, illustrative scoring from public information", "Date of assessment": "2026-11-10"}, "risk": {"I1": "No", "I2": "No", "I3": "Yes", "I4": "No", "F1": "No", "F2": "No", "M1": "No", "M2": "No", "M3": "Yes", "M4": "Yes", "M5": "Yes"}, "controls": {"C1": "", "C2": "", "C3": "", "C4": "", "C5": "", "C6": "", "C7": "", "C8": "", "C9": "", "C10": "", "C11": "", "C12": "", "C13": "", "C14": "", "C15": "", "C16": "", "C17": "", "C18": "", "C19": "", "C20": "", "C21": "", "C22": "", "C23": "", "C24": "", "C25": "", "C26": "", "C27": "", "C28": "", "C29": ""}}, {"type": "Real use case", "note": "Real use case: illustrative scoring from public information, not CDT's assessment. Controls not assessed.", "profile": {"Project name": "U3. Traffic Mobility Insights", "Department / agency": "Caltrans", "Business capability": "Planning and analytics", "Reach of capability": "Distinct", "What the agent does": "Generative AI over real-time and historical roadway data to support traffic operations and planning.", "Model / vendor": "Azure OpenAI through an integrator", "Assessor(s)": "PIL team, illustrative scoring from public information", "Date of assessment": "2026-11-10"}, "risk": {"I1": "No", "I2": "No", "I3": "Yes", "I4": "No", "F1": "No", "F2": "No", "M1": "No", "M2": "Yes", "M3": "No", "M4": "No", "M5": "Yes"}, "controls": {"C1": "", "C2": "", "C3": "", "C4": "", "C5": "", "C6": "", "C7": "", "C8": "", "C9": "", "C10": "", "C11": "", "C12": "", "C13": "", "C14": "", "C15": "", "C16": "", "C17": "", "C18": "", "C19": "", "C20": "", "C21": "", "C22": "", "C23": "", "C24": "", "C25": "", "C26": "", "C27": "", "C28": "", "C29": ""}}, {"type": "Real use case", "note": "Real use case: illustrative scoring from public information, not CDT's assessment. Controls not assessed.", "profile": {"Project name": "U4. Legislative bill analysis", "Department / agency": "Department of Finance", "Business capability": "Research, drafting, data collection", "Reach of capability": "Distinct", "What the agent does": "Supports research and drafting of fiscal and legislative analysis, including data collected from departments.", "Model / vendor": "AWS Bedrock models through a vendor", "Assessor(s)": "PIL team, illustrative scoring from public information", "Date of assessment": "2026-11-10"}, "risk": {"I1": "No", "I2": "No", "I3": "Yes", "I4": "No", "F1": "No", "F2": "No", "M1": "No", "M2": "Yes", "M3": "No", "M4": "No", "M5": "Yes"}, "controls": {"C1": "", "C2": "", "C3": "", "C4": "", "C5": "", "C6": "", "C7": "", "C8": "", "C9": "", "C10": "", "C11": "", "C12": "", "C13": "", "C14": "", "C15": "", "C16": "", "C17": "", "C18": "", "C19": "", "C20": "", "C21": "", "C22": "", "C23": "", "C24": "", "C25": "", "C26": "", "C27": "", "C28": "", "C29": ""}}, {"type": "Real use case", "note": "Real use case: illustrative scoring from public information, not CDT's assessment. Controls not assessed.", "profile": {"Project name": "U5. Health facility inspections", "Department / agency": "CDPH", "Business capability": "Documentation, compliance drafting", "Reach of capability": "Distinct", "What the agent does": "Maps inspection findings to state and federal citations for inspectors to review. Proof of concept.", "Model / vendor": "Vendor model through integrators", "Assessor(s)": "PIL team, illustrative scoring from public information", "Date of assessment": "2026-11-10"}, "risk": {"I1": "Yes", "I2": "No", "I3": "No", "I4": "No", "F1": "No", "F2": "No", "M1": "No", "M2": "Yes", "M3": "No", "M4": "No", "M5": "Yes"}, "controls": {"C1": "", "C2": "", "C3": "", "C4": "", "C5": "", "C6": "", "C7": "", "C8": "", "C9": "", "C10": "", "C11": "", "C12": "", "C13": "", "C14": "", "C15": "", "C16": "", "C17": "", "C18": "", "C19": "", "C20": "", "C21": "", "C22": "", "C23": "", "C24": "", "C25": "", "C26": "", "C27": "", "C28": "", "C29": ""}}, {"type": "Real use case", "note": "Real use case: illustrative scoring from public information, not CDT's assessment. Controls not assessed.", "profile": {"Project name": "U6. Language access", "Department / agency": "CalHHS", "Business capability": "Translation, content management", "Reach of capability": "Common", "What the agent does": "Translates program information for residents. Human linguists review translations before publishing. Proof of concept.", "Model / vendor": "Vendor translation model", "Assessor(s)": "PIL team, illustrative scoring from public information", "Date of assessment": "2026-11-10"}, "risk": {"I1": "Yes", "I2": "No", "I3": "No", "I4": "No", "F1": "No", "F2": "No", "M1": "Yes", "M2": "Yes", "M3": "No", "M4": "No", "M5": "Yes"}, "controls": {"C1": "", "C2": "", "C3": "", "C4": "", "C5": "", "C6": "", "C7": "", "C8": "", "C9": "", "C10": "", "C11": "", "C12": "", "C13": "", "C14": "", "C15": "", "C16": "", "C17": "", "C18": "", "C19": "", "C20": "", "C21": "", "C22": "", "C23": "", "C24": "", "C25": "", "C26": "", "C27": "", "C28": "", "C29": ""}}, {"type": "Real use case", "note": "Real use case: illustrative scoring from public information, not CDT's assessment. Controls not assessed.", "profile": {"Project name": "U7. AskCA", "Department / agency": "Office of Data and Innovation", "Business capability": "Citizen communication, wayfinding", "Reach of capability": "Core", "What the agent does": "Answers residents' questions and points them to services by life event, grounded in official state content. Pilot.", "Model / vendor": "Anthropic Claude", "Assessor(s)": "PIL team, illustrative scoring from public information", "Date of assessment": "2026-11-10"}, "risk": {"I1": "Yes", "I2": "No", "I3": "No", "I4": "No", "F1": "No", "F2": "No", "M1": "Yes", "M2": "No", "M3": "Yes", "M4": "No", "M5": "Yes"}, "controls": {"C1": "", "C2": "", "C3": "", "C4": "", "C5": "", "C6": "", "C7": "", "C8": "", "C9": "", "C10": "", "C11": "", "C12": "", "C13": "", "C14": "", "C15": "", "C16": "", "C17": "", "C18": "", "C19": "", "C20": "", "C21": "", "C22": "", "C23": "", "C24": "", "C25": "", "C26": "", "C27": "", "C28": "", "C29": ""}}, {"type": "Real use case", "note": "Real use case: illustrative scoring from public information, not CDT's assessment. Controls not assessed.", "profile": {"Project name": "U8. Document verification (CalHEERS)", "Department / agency": "Covered California", "Business capability": "Document processing, verification", "Reach of capability": "Distinct", "What the agent does": "Reads documents submitted for health insurance enrollment. Staff review unclear cases, so clear cases appear to be processed without review.", "Model / vendor": "Google Document AI through an integrator", "Assessor(s)": "PIL team, illustrative scoring from public information", "Date of assessment": "2026-11-10"}, "risk": {"I1": "Yes", "I2": "No", "I3": "No", "I4": "No", "F1": "Yes", "F2": "Yes", "M1": "No", "M2": "Yes", "M3": "Yes", "M4": "Yes", "M5": "No"}, "controls": {"C1": "", "C2": "", "C3": "", "C4": "", "C5": "", "C6": "", "C7": "", "C8": "", "C9": "", "C10": "", "C11": "", "C12": "", "C13": "", "C14": "", "C15": "", "C16": "", "C17": "", "C18": "", "C19": "", "C20": "", "C21": "", "C22": "", "C23": "", "C24": "", "C25": "", "C26": "", "C27": "", "C28": "", "C29": ""}}, {"type": "Scenario", "note": "Scenario: what U2 would look like if it became agentic. Hypothetical. Controls not assessed.", "profile": {"Project name": "S1. Tax call-center assistant, agentic scenario", "Department / agency": "CDTFA (scenario)", "Business capability": "Customer contact", "Reach of capability": "Distinct", "What the agent does": "What if the assistant answered taxpayers directly in live chat and updated account notes on its own, with no staff review?", "Model / vendor": "Anthropic Claude through an integrator", "Assessor(s)": "PIL team, scenario", "Date of assessment": "2026-11-10"}, "risk": {"I1": "Yes", "I2": "Yes", "I3": "No", "I4": "No", "F1": "Yes", "F2": "Yes", "M1": "No", "M2": "No", "M3": "Yes", "M4": "Yes", "M5": "Yes"}, "controls": {"C1": "", "C2": "", "C3": "", "C4": "", "C5": "", "C6": "", "C7": "", "C8": "", "C9": "", "C10": "", "C11": "", "C12": "", "C13": "", "C14": "", "C15": "", "C16": "", "C17": "", "C18": "", "C19": "", "C20": "", "C21": "", "C22": "", "C23": "", "C24": "", "C25": "", "C26": "", "C27": "", "C28": "", "C29": ""}}, {"type": "Hypothetical", "note": "Hypothetical project with invented control answers, to show how Part B works.", "profile": {"Project name": "H1. IT ticket triage agent", "Department / agency": "CDT service desk (hypothetical)", "Business capability": "IT service management", "Reach of capability": "Common", "What the agent does": "Reads help-desk tickets, sorts them, routes them to the right team, and closes clear duplicates on its own.", "Model / vendor": "Commercial LLM (hypothetical)", "Assessor(s)": "PIL team (example)", "Date of assessment": "2026-11-10"}, "risk": {"I1": "No", "I2": "No", "I3": "No", "I4": "No", "F1": "Yes", "F2": "Yes", "M1": "No", "M2": "No", "M3": "Yes", "M4": "No", "M5": "No"}, "controls": {"C1": "Yes", "C2": "Yes", "C3": "No", "C4": "No", "C5": "Yes", "C6": "Yes", "C7": "Yes", "C8": "Unsure", "C9": "No", "C10": "Yes", "C11": "No", "C12": "Yes", "C13": "No", "C14": "No", "C15": "No", "C16": "No", "C17": "Yes", "C18": "No", "C19": "Yes", "C20": "No", "C21": "Yes", "C22": "Yes", "C23": "No", "C24": "No", "C25": "Yes", "C26": "No", "C27": "No", "C28": "No", "C29": "No"}}, {"type": "Hypothetical", "note": "Hypothetical project with invented control answers, to show how Part B works.", "profile": {"Project name": "H2. Account access agent", "Department / agency": "CDT identity services (hypothetical)", "Business capability": "Identity and access management", "Reach of capability": "Core", "What the agent does": "Creates and removes user accounts and permissions automatically when HR records change.", "Model / vendor": "Commercial LLM with system tools (hypothetical)", "Assessor(s)": "PIL team (example)", "Date of assessment": "2026-11-10"}, "risk": {"I1": "No", "I2": "No", "I3": "Yes", "I4": "Yes", "F1": "Yes", "F2": "Yes", "M1": "Yes", "M2": "Yes", "M3": "No", "M4": "Yes", "M5": "No"}, "controls": {"C1": "Yes", "C2": "Yes", "C3": "Yes", "C4": "No", "C5": "Yes", "C6": "No", "C7": "Yes", "C8": "No", "C9": "No", "C10": "No", "C11": "No", "C12": "Yes", "C13": "No", "C14": "No", "C15": "No", "C16": "No", "C17": "Yes", "C18": "No", "C19": "No", "C20": "No", "C21": "Yes", "C22": "No", "C23": "No", "C24": "No", "C25": "No", "C26": "No", "C27": "No", "C28": "No", "C29": "No"}}, {"type": "Hypothetical", "note": "Hypothetical project with invented control answers, to show how Part B works.", "profile": {"Project name": "H3. Meeting summary agent", "Department / agency": "CDT (internal, hypothetical)", "Business capability": "Office productivity", "Reach of capability": "Common", "What the agent does": "Writes notes and action items from internal meetings and drafts a follow-up email. The host checks and sends it.", "Model / vendor": "Commercial LLM (hypothetical)", "Assessor(s)": "PIL team (example)", "Date of assessment": "2026-11-10"}, "risk": {"I1": "No", "I2": "No", "I3": "No", "I4": "No", "F1": "No", "F2": "No", "M1": "No", "M2": "No", "M3": "No", "M4": "No", "M5": "No"}, "controls": {"C1": "Yes", "C2": "Yes", "C3": "No", "C4": "No", "C5": "Yes", "C6": "No", "C7": "No", "C8": "No", "C9": "No", "C10": "Yes", "C11": "No", "C12": "No", "C13": "No", "C14": "No", "C15": "No", "C16": "No", "C17": "Yes", "C18": "No", "C19": "No", "C20": "No", "C21": "Yes", "C22": "No", "C23": "No", "C24": "No", "C25": "Yes", "C26": "No", "C27": "No", "C28": "Yes", "C29": "No"}}]};
+const ZONES = BANK.zones, MATRIX = BANK.matrix;
+const IMPACT = ['Low','Medium','High'];
+const FREE = ['Level 1: Suggests','Level 2: Acts with approval','Level 3: Acts on its own'];
+const AMP = BANK.risk.filter(r=>r[0][0]==='M');
+const AMP_SHORT = {M1:'Wide reach',M2:'Low observability',M3:'Untrusted input',M4:'Sensitive access',M5:'Outside change'};
+const ZCOL = {Low:'#4caf6a',Medium:'#e0b100',High:'#e07b39',Critical:'#c62828'};
+let PROJECTS = [];
+
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm = v => { const s=String(v==null?'':v).trim().toLowerCase(); return s==='yes'?'Yes':s==='no'?'No':s==='unsure'?'Unsure':''; };
+
+function assess(p){
+  const R=p.risk, K=p.controls;
+  const pres = id => (R[id]==='Yes'||R[id]==='Unsure')?1:0;
+  const imp = (pres('I1')||pres('I2'))?3:((pres('I3')||pres('I4'))?2:1);
+  const fr = pres('F2')?3:(pres('F1')?2:1);
+  const startN = MATRIX[imp-1][fr-1];
+  const amps = AMP.map(a=>a[0]).filter(id=>pres(id));
+  const up = amps.length>=4?2:(amps.length>=2?1:0);
+  const finalN = Math.min(4,startN+up);
+  const final = ZONES[finalN-1];
+  const reqN = {Low:1,Medium:2,High:3};
+  const ctrls = BANK.controls.map(c=>{
+    const [id,theme,dim,q,req,weak,act,ref]=c;
+    const ans=K[id]||''; const required = finalN>=reqN[req];
+    let status = required ? (ans==='Yes'?'In place':(ans===''?'Not answered':'GAP')) : (ans==='Yes'?'In place (extra)':'Not required yet');
+    return {id,theme,dim,q,req,weak,act,ref,ans,required,status};
+  });
+  const req = ctrls.filter(c=>c.required);
+  const inPlace = req.filter(c=>c.status==='In place').length;
+  const gaps = req.filter(c=>c.status==='GAP');
+  const na = req.filter(c=>c.status==='Not answered').length;
+  const risks = BANK.risks.filter(r=>r[2][0]==='ALWAYS'||r[2].some(t=>pres(t))).map(r=>r[0]);
+  const riskAnswered = BANK.risk.filter(r=>R[r[0]]).length;
+  const ctrlAnswered = BANK.controls.filter(c=>K[c[0]]).length;
+  return {imp,fr,start:ZONES[startN-1],startN,amps,up,finalN,final,ctrls,reqCount:req.length,inPlace,gaps,na,
+          readiness: req.length? inPlace/req.length : 0, risks, complete: riskAnswered===BANK.risk.length, riskAnswered, assessed: ctrlAnswered>0, reqList:req};
+}
+
+function parseWorkbook(wb, fname){
+  const need=['Project Profile','Risk Profile','Controls'];
+  for(const n of need) if(!wb.Sheets[n]) throw new Error(`${fname}: sheet "${n}" not found.`);
+  const rows = n => XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''});
+  const prof={};
+  rows('Project Profile').forEach(r=>{ if(r[0]&&String(r[0]).trim()!=='Field') prof[String(r[0]).trim()]=r[1]; });
+  const readQ = n => {
+    const rr=rows(n); let h=-1;
+    for(let i=0;i<rr.length;i++){ if(rr[i].some(c=>String(c).trim()==='Q ID')){h=i;break;} }
+    if(h<0) throw new Error(`${fname}: no "Q ID" header in ${n}.`);
+    const qi=rr[h].findIndex(c=>String(c).trim()==='Q ID');
+    const ai=rr[h].findIndex(c=>String(c).trim().toLowerCase().startsWith('answer'));
+    const out={};
+    for(let i=h+1;i<rr.length;i++){ const id=String(rr[i][qi]).trim(); if(id) out[id]=norm(rr[i][ai]); }
+    return out;
+  };
+  const name = String(prof['Project name']||'').trim() || fname.replace(/\.xlsx$/i,'');
+  prof['Project name']=name;
+  return {profile:prof, risk:readQ('Risk Profile'), controls:readQ('Controls'), source:fname};
+}
+
+function addProjects(list){
+  list.forEach(p=>{ p.a=assess(p); const i=PROJECTS.findIndex(x=>x.profile['Project name']===p.profile['Project name']); if(i>=0) PROJECTS[i]=p; else PROJECTS.push(p); });
+  render();
+}
+
+async function handleFiles(files){
+  const errs=[]; const got=[];
+  if(typeof XLSX==='undefined'){ showErr(['The spreadsheet reader could not load. Please check your internet connection and reload the page.']); return; }
+  for(const f of files){
+    try{ const buf=await f.arrayBuffer(); got.push(parseWorkbook(XLSX.read(buf,{type:'array'}),f.name)); }
+    catch(e){ errs.push(e.message||String(e)); }
+  }
+  showErr(errs);
+  if(got.length) addProjects(got);
+}
+function showErr(errs){ document.getElementById('errors').innerHTML = errs.length? `<div class="err">${errs.map(esc).join('<br>')}</div>`:''; }
+
+const shortName = p => p.profile['Project name'];
+const pill = z => `<span class="pill z-${z}">${z}</span>`;
+const TB={'Real use case':['#e3f0ff','#174a8b','Real use case'],'Scenario':['#f1e8ff','#5b2d91','Scenario'],'Hypothetical':['#eef1f5','#4a5568','Hypothetical']};
+const typeBadge = p => p.type&&TB[p.type]?` <span class="pill" style="background:${TB[p.type][0]};color:${TB[p.type][1]}">${TB[p.type][2]}</span>`:'';
+const pct = v => Math.round(v*100)+'%';
+
+function render(){
+  const has = PROJECTS.length>0;
+  document.getElementById('dash').classList.toggle('hidden',!has);
+  document.getElementById('upload').classList.toggle('hidden',has);
+  if(!has) return;
+  PROJECTS.sort((a,b)=>b.a.finalN-a.a.finalN || shortName(a).localeCompare(shortName(b)));
+  const P=PROJECTS;
+  document.getElementById('info').textContent = `${P.length} project${P.length>1?'s':''} loaded`;
+  // KPIs
+  const cnt = z => P.filter(p=>p.a.final===z).length;
+  const PA = P.filter(p=>p.a.assessed);
+  const totalGaps = PA.reduce((s,p)=>s+p.a.gaps.length,0);
+  const avgReady = PA.length? PA.reduce((s,p)=>s+p.a.readiness,0)/PA.length : null;
+  document.getElementById('kpis').innerHTML = [
+    ['Projects assessed',P.length,''],['Critical',cnt('Critical'),'z-Critical'],['High',cnt('High'),'z-High'],['Medium',cnt('Medium'),'z-Medium'],['Low',cnt('Low'),'z-Low'],
+    ['Open control gaps'+(PA.length<P.length?` (${PA.length} with controls assessed)`:''),PA.length?totalGaps:'–',''],['Average readiness',avgReady===null?'–':pct(avgReady),'']
+  ].map(([l,v,c])=>`<div class="kpi ${c}"><div class="v">${v}</div><div class="l" style="${c?'color:inherit;opacity:.85':''}">${l}</div></div>`).join('');
+  // Matrix
+  let m=`<div></div>`+FREE.map(f=>`<div class="ch">${f}</div>`).join('');
+  [3,2,1].forEach(imp=>{
+    m+=`<div class="rh">Impact: ${IMPACT[imp-1]}</div>`;
+    [1,2,3].forEach(fr=>{
+      const z=ZONES[MATRIX[imp-1][fr-1]-1];
+      const here=P.filter(p=>p.a.imp===imp&&p.a.fr===fr);
+      m+=`<div class="cell z-${z}"><div class="zl">${z}</div>${here.map(p=>`<span class="chip" style="border-left-color:${ZCOL[p.a.final]}" data-n="${esc(shortName(p))}"><b>${esc(shortName(p))}</b><br>Final: ${p.a.final}${p.a.up?` ▲${p.a.up}`:''}</span>`).join('')}</div>`;
+    });
+  });
+  const mx=document.getElementById('matrix'); mx.innerHTML=m;
+  mx.querySelectorAll('.chip').forEach(c=>c.onclick=()=>showDetail(c.dataset.n,true));
+  // Summary
+  document.getElementById('summary').innerHTML = `<tr><th>Project</th><th>Department</th><th>Reach</th><th>Impact</th><th>Freedom</th><th>Amplifiers</th><th>Start</th><th>Final</th><th>Readiness</th><th>Gaps</th></tr>`+
+   P.map(p=>`<tr class="click" data-n="${esc(shortName(p))}"><td><b>${esc(shortName(p))}</b>${typeBadge(p)}${p.a.complete?'':' <span class="pill" style="background:#fdecea;color:#8a1c1c">incomplete</span>'}</td><td>${esc(p.profile['Department / agency'])}</td><td>${esc(p.profile['Reach of capability'])}</td><td>${IMPACT[p.a.imp-1]}</td><td>Level ${p.a.fr}</td><td>${p.a.amps.length}</td><td>${pill(p.a.start)}</td><td>${pill(p.a.final)}</td><td>${p.a.assessed?pct(p.a.readiness):'<span style="color:var(--muted)">Not assessed</span>'}</td><td>${p.a.assessed?p.a.gaps.length:'–'}</td></tr>`).join('');
+  document.querySelectorAll('#summary tr.click').forEach(r=>r.onclick=()=>showDetail(r.dataset.n,true));
+  // Amplifiers
+  document.getElementById('amps').innerHTML = `<tr><th>Project</th>${AMP.map(a=>`<th>${AMP_SHORT[a[0]]}</th>`).join('')}<th>Uplift</th></tr>`+
+   P.map(p=>`<tr><td>${esc(shortName(p))}</td>${AMP.map(a=>{const on=p.a.amps.includes(a[0]);return `<td class="c ${on?'on':'off'}">${on?'Yes':'·'}</td>`}).join('')}<td class="c">${p.a.up?'+'+p.a.up:'0'}</td></tr>`).join('');
+  // Risks
+  const RN=BANK.risks.map(r=>r[0]);
+  document.getElementById('risks').innerHTML = `<tr><th>Risk</th>${P.map(p=>`<th title="${esc(shortName(p))}">${esc(shortName(p).split('.')[0])}</th>`).join('')}</tr>`+
+   RN.map((r,i)=>`<tr><td>${r} <span style="color:var(--muted);font-size:11px">${BANK.risks[i][1]}</span></td>${P.map(p=>{const on=p.a.risks.includes(r);return `<td class="c ${on?'on':'off'}">${on?'●':'·'}</td>`}).join('')}</tr>`).join('');
+  // Readiness bars
+  document.getElementById('ready').innerHTML = `<tr><th>Project</th><th>Final zone</th><th>Required</th><th style="min-width:200px">Status of required controls</th><th>Readiness</th></tr>`+
+   P.map(p=>{const t=p.a.reqCount||1;if(!p.a.assessed)return `<tr><td>${esc(shortName(p))}</td><td>${pill(p.a.final)}</td><td>${p.a.reqCount}</td><td colspan="2" style="color:var(--muted)">Controls not assessed. The zone would require ${p.a.reqCount} controls.</td></tr>`;return `<tr><td>${esc(shortName(p))}</td><td>${pill(p.a.final)}</td><td>${p.a.reqCount}</td><td><div class="bar"><span class="b-ok" style="width:${p.a.inPlace/t*100}%"></span><span class="b-gap" style="width:${p.a.gaps.length/t*100}%"></span><span class="b-na" style="width:${p.a.na/t*100}%"></span></div></td><td>${pct(p.a.readiness)}</td></tr>`}).join('');
+  // Theme table
+  const heat = v => v===null?'#f4f6f9':(v>=0.8?'#C6EFCE':v>=0.5?'#FFEB9C':'#F8CBAD');
+  document.getElementById('themes').innerHTML = !PA.length?'<tr><td>No project has controls assessed yet.</td></tr>':`<tr><th>Theme</th>${PA.map(p=>`<th title="${esc(shortName(p))}">${esc(shortName(p).split('.')[0])}</th>`).join('')}</tr>`+
+   BANK.themes.map(th=>`<tr><td>${th}</td>${PA.map(p=>{const req=p.a.ctrls.filter(c=>c.theme===th&&c.required);const ok=req.filter(c=>c.status==='In place').length;const v=req.length?ok/req.length:null;return `<td class="c" style="background:${heat(v)}">${v===null?'n/a':pct(v)}</td>`}).join('')}</tr>`).join('');
+  // Top gaps
+  const gc={};
+  PA.forEach(p=>p.a.ctrls.filter(c=>c.required).forEach(c=>{gc[c.id]=gc[c.id]||{c,req:0,gap:0,who:[]};gc[c.id].req++; if(c.status==='GAP'){gc[c.id].gap++;gc[c.id].who.push(shortName(p).split('.')[0]);}}));
+  const tg=Object.values(gc).filter(x=>x.gap>0).sort((a,b)=>b.gap/b.req-a.gap/a.req||b.gap-a.gap).slice(0,8);
+  document.getElementById('topgaps').innerHTML = `<tr><th>Control</th><th>Theme</th><th>Missing in</th><th>Projects</th><th>Suggested action</th></tr>`+
+   (tg.length?tg.map(x=>`<tr><td><b>${x.c.id}</b> ${esc(x.c.q)}</td><td>${x.c.theme}</td><td>${x.gap} of ${x.req}</td><td>${x.who.join(', ')}</td><td>${esc(x.c.act)}</td></tr>`).join(''):'<tr><td colspan="5">No gaps among required controls.</td></tr>');
+  // Recommendations
+  const recs=[];
+  const isReal=p=>p.type==='Real use case';
+  const realHi=P.filter(p=>isReal(p)&&(p.a.final==='Critical'||p.a.final==='High'));
+  if(realHi.length) recs.push(`<b>Discuss with the owners first:</b> ${realHi.map(p=>`${esc(shortName(p))} (${p.a.final})`).join('; ')}. These real use cases score High or Critical from public information alone. The next step is a conversation, not a verdict: confirm whether the controls for that level are already in place, or whether the tool is stricter than it should be.`);
+  const crit=P.filter(p=>p.a.final==='Critical'&&!isReal(p));
+  if(crit.length) recs.push(`<b>Redesign before deployment:</b> ${crit.map(p=>esc(shortName(p))).join('; ')}. These projects should not go ahead as designed. Lowering the agent's freedom (for example, requiring approval for each action), narrowing its reach, or removing sensitive access usually brings a project down at least one zone.`);
+  const high=P.filter(p=>p.a.final==='High'&&!isReal(p));
+  if(high.length) recs.push(`<b>Proceed only with full safeguards:</b> ${high.map(p=>`${esc(shortName(p))}${p.a.assessed?` (${pct(p.a.readiness)} ready)`:''}`).join('; ')}. Close the High-zone gaps first, especially human oversight, bias testing, and the incident playbook.`);
+  const quick=PA.filter(p=>(p.a.final==='Low'||p.a.final==='Medium')&&p.a.readiness>=0.6);
+  if(quick.length) recs.push(`<b>Candidates for early wins:</b> ${quick.map(p=>`${esc(shortName(p))} (${p.a.final}, ${pct(p.a.readiness)} ready)`).join('; ')}. Lower-risk projects with most required controls in place are good pilots. Collect baseline data so the value can be shown.`);
+  if(tg.length) recs.push(`<b>Fix shared gaps once:</b> the most common gap is "${esc(tg[0].c.q)}" (${tg[0].gap} of ${tg[0].req} projects). A statewide template or service for this control would help several projects at the same time.`);
+  const ampCount={}; P.forEach(p=>p.a.amps.forEach(a=>ampCount[a]=(ampCount[a]||0)+1));
+  const topAmp=Object.entries(ampCount).sort((a,b)=>b[1]-a[1])[0];
+  if(topAmp) recs.push(`<b>Watch the most common amplifier:</b> "${AMP_SHORT[topAmp[0]]}" appears in ${topAmp[1]} of ${P.length} projects. ${topAmp[0]==='M3'?'Shared prompt injection testing and guidance on separating outside content would reduce risk across the portfolio.':topAmp[0]==='M1'?'Roll out shared, statewide agents in one department first.':topAmp[0]==='M5'?'Ask vendors to notify the state before model updates and re-test after each one.':topAmp[0]==='M4'?'Review agent permissions and apply least privilege across projects.':'Set up monitoring that can catch slow, hidden errors.'}`);
+  const ill=P.filter(p=>p.type==='Real use case');
+  if(ill.length) recs.push(`<b>Use the real use cases to calibrate:</b> ${ill.length} California use cases are scored here from public information only. Ask CDT to rate the same cases. Where CDT\'s judgment differs from the tool, adjust the questions or the rule. These scores are not CDT\'s assessment.`);
+  const nca=P.filter(p=>!p.a.assessed);
+  if(nca.length) recs.push(`<b>Controls not yet assessed:</b> ${nca.length} project(s). Ask each project owner to complete Part B so gaps can be measured.`);
+  const inc=P.filter(p=>!p.a.complete);
+  if(inc.length) recs.push(`<b>Incomplete assessments:</b> ${inc.map(p=>esc(shortName(p))).join('; ')}. Unanswered risk questions are treated as "No", so these results may understate the risk.`);
+  document.getElementById('recs').innerHTML = recs.map(r=>`<div class="rec">${r}</div>`).join('');
+  // Picker
+  const pick=document.getElementById('pick');
+  const cur=pick.value;
+  pick.innerHTML=P.map(p=>`<option>${esc(shortName(p))}</option>`).join('');
+  if(cur && P.some(p=>shortName(p)===cur)) pick.value=cur;
+  showDetail(pick.value,false);
+}
+
+function showDetail(name,scroll){
+  const p=PROJECTS.find(x=>shortName(x)===name); if(!p) return;
+  document.getElementById('pick').value=name;
+  const a=p.a;
+  const riskInfo=Object.fromEntries(BANK.risks.map(r=>[r[0],r]));
+  const gapsByTheme={}; a.gaps.forEach(g=>{(gapsByTheme[g.theme]=gapsByTheme[g.theme]||[]).push(g);});
+  const zOrder={High:0,Medium:1,Low:2};
+  let html=`<div class="verdict z-${a.final}"><h3>${esc(name)}: ${a.final} risk${p.type==='Real use case'?' (illustrative)':''}</h3><div>${p.type==='Real use case'?'If CDT and the owner confirm this level: ':''}${esc(BANK.verdict[a.final])}</div></div>`;
+  if(p.note) html+=`<div class="rec" style="background:#fff7e0">${esc(p.note)}</div>`;
+  html+=`<p style="margin:6px 0">${esc(p.profile['What the agent does']||'')}</p>`;
+  html+=`<p class="sub">${esc(p.profile['Department / agency']||'')} · ${esc(p.profile['Business capability']||'')} · Reach: ${esc(p.profile['Reach of capability']||'n/a')} · ${esc(p.profile['Model / vendor']||'')}</p>`;
+  html+=`<div class="path"><span class="step">Impact: <b>${IMPACT[a.imp-1]}</b></span><span class="arr">×</span><span class="step">Freedom: <b>${FREE[a.fr-1]}</b></span><span class="arr">→</span>${pill(a.start)}<span class="arr">+ ${a.amps.length} amplifier${a.amps.length===1?'':'s'} (${a.amps.map(x=>AMP_SHORT[x]).join(', ')||'none'})</span><span class="arr">→</span>${pill(a.final)}</div>`;
+  html+=`<div class="grid2" style="margin-top:12px"><div><h3 style="font-size:15px;color:var(--navy)">Risks to watch</h3>`+
+    a.risks.map(r=>`<div class="risk"><div class="fam">${riskInfo[r][1]}</div><b>${r}</b>: ${esc(riskInfo[r][3])}</div>`).join('')+
+    `<h3 style="font-size:15px;color:var(--navy);margin-top:14px">Focus for the ${a.final} zone</h3>`+
+    ['Before deployment','During deployment','After harm'].map((l,i)=>`<div class="rec"><b>${l}:</b> ${esc(BANK.focus[a.final][i])}</div>`).join('')+
+    `</div><div>`+(!a.assessed? `<h3 style="font-size:15px;color:var(--navy)">Controls this zone requires (${a.reqCount})</h3><p class="sub">Part B has not been answered for this project. These are the controls the project owner should confirm.</p>`+BANK.themes.map(t=>{const L=a.reqList.filter(c=>c.theme===t);return L.length?`<div style="font-weight:600;margin:10px 0 4px">${t}</div>`+L.map(c=>`<div class="risk"><b>${c.id}</b> ${esc(c.q)} <span class="pill z-${c.req}">${c.req}</span></div>`).join(''):''}).join('') : `<h3 style="font-size:15px;color:var(--navy)">Open gaps (${a.gaps.length}) · readiness ${pct(a.readiness)}</h3>`+
+    (a.gaps.length? BANK.themes.filter(t=>gapsByTheme[t]).map(t=>`<div style="font-weight:600;margin:10px 0 4px">${t}</div>`+gapsByTheme[t].sort((x,y)=>zOrder[x.req]-zOrder[y.req]).map(g=>`<div class="gapitem"><b>${g.id}</b> ${esc(g.q)} <span class="pill z-${g.req}">${g.req}</span>${g.ans==='Unsure'?' <span class="pill" style="background:#eee">Unsure</span>':''}<div><i>Risk:</i> ${esc(g.weak)}</div><div><i>Action:</i> ${esc(g.act)}</div><div class="ref">${esc(g.ref)}</div></div>`).join('')).join('') : '<p>No open gaps among required controls.</p>')+
+    (a.na?`<p class="sub">${a.na} required control(s) not answered yet.</p>`:''))+`</div></div>`;
+  document.getElementById('detail').innerHTML=html;
+  if(scroll) document.getElementById('detailCard').scrollIntoView({behavior:'smooth'});
+}
+
+function csv(){
+  const head=['Project','Department','Reach','Impact','Freedom','Amplifiers','Start zone','Final zone','Required controls','In place','Gaps','Readiness','Risks to watch'];
+  const rows=PROJECTS.map(p=>[shortName(p),p.profile['Department / agency'],p.profile['Reach of capability'],IMPACT[p.a.imp-1],FREE[p.a.fr-1],p.a.amps.map(x=>AMP_SHORT[x]).join('; '),p.a.start,p.a.final,p.a.reqCount,p.a.inPlace,p.a.gaps.length,pct(p.a.readiness),p.a.risks.join('; ')]);
+  const s=[head,...rows].map(r=>r.map(v=>`"${String(v==null?'':v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([s],{type:'text/csv'})); a.download='agentic_ai_risk_summary.csv'; a.click();
+}
+
+const drop=document.getElementById('drop');
+['dragenter','dragover'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('over');}));
+['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('over');}));
+drop.addEventListener('drop',ev=>handleFiles([...ev.dataTransfer.files]));
+document.getElementById('file').onchange=e=>handleFiles([...e.target.files]);
+document.getElementById('file2').onchange=e=>handleFiles([...e.target.files]);
+document.getElementById('sampleBtn').onclick=()=>addProjects(JSON.parse(JSON.stringify(BANK.sample)).map(p=>({...p,source:'sample'})));
+document.getElementById('clearBtn').onclick=()=>{PROJECTS=[];showErr([]);render();};
+document.getElementById('csvBtn').onclick=csv;
+document.getElementById('pick').onchange=e=>showDetail(e.target.value,false);
+</script>
+</body>
+</html>
