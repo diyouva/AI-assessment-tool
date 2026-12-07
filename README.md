@@ -1,19 +1,39 @@
-# Agentic AI Risk Dashboard
+# Agentic AI at CDT: opportunity map and risk assessment
 
-A portfolio dashboard for the Agentic AI Risk Assessment Tool, built for a Carnegie Mellon Policy Innovation Lab project with the California Department of Technology (CDT).
+A single web page that helps the California Department of Technology (CDT) decide which tasks to give to an AI agent, and how much freedom that agent should have. Built for a Carnegie Mellon Policy Innovation Lab project with CDT.
 
-The dashboard loads completed assessment workbooks (one Excel file per project) and compares them: a portfolio risk matrix, amplifiers, risks to watch, control readiness, the most common control gaps, rule-based recommendations, and a deep-dive for each project.
+## What is in the page
+
+| Tab | What it does |
+|---|---|
+| Proposed agents | 17 tasks where an agent could support CDT's work, each with the point where a person takes over |
+| Risk assessment | A form with the 11 risk questions and 31 controls from the assessment template. It places the project on the risk matrix and lists the gaps |
+| Compare projects | All finished assessments on one matrix, with shared risks and gaps |
+| WEF functions, Sources | The reference material behind the opportunity map |
 
 ## How to use
 
-1. Open `Agentic_AI_Risk_Dashboard.html` in a web browser.
-2. Drag one or more completed assessment workbooks onto the page, or click **Choose files**.
-3. Or click **Load examples** to see illustrative projects.
+1. Open `index.html` in a web browser. It works offline.
+2. Choose an agent under **Proposed agents** and select **Assess this agent's risk**, or start from the **Risk assessment** tab.
+3. Answer the questions. Results update as you go.
+4. Use **Download a copy** to move an assessment to another computer, or **Print or save as PDF** to share the results.
 
-Files are read in the browser only and are not uploaded anywhere. An internet connection is needed the first time the page opens, to load the spreadsheet reader.
+Answers are saved only in your browser. Do not enter confidential information, personal data or security details.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `index.html` | The combined page |
+| `agentic-ai-risk-assessment-template-v3.xlsx` | The Excel template the form and scoring follow |
+| `Agentic_AI_Risk_Dashboard.html` | The earlier dashboard that reads completed workbooks (template V2) |
 
 ## Notes
 
-The list of controls, the matrix and the zone advice are read from each workbook. The scoring rules (impact, freedom to act, amplifier thresholds and risk flags) are built into the dashboard and match template V2.
+The page applies the same scoring rules as the template, with one difference: it shows no risk zone until all 11 risk questions are answered. The template treats blank answers as No.
 
-All example scores are illustrative and are not CDT's assessment.
+The scoring rules are the team's proposal, not CDT policy. Example scores are illustrative and are not CDT's assessment. The tool does not replace SIMM 5305-F, legal review or security review.
+
+## Credits
+
+The opportunity map and risk assessment are the work of the Policy Innovation Lab team (Rahul Tejannavar, Vi Nguyen, Diyouva Novith and Elizabeth England), from the team repository [CDT-AgenticAI](https://github.com/rahultejannavar/CDT-AgenticAI). Released under the [MIT License](LICENSE).
