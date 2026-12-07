@@ -14,7 +14,7 @@ A single web page that helps the California Department of Technology (CDT) decid
 ## How to use
 
 1. Open `index.html` in a web browser. It works offline.
-2. Choose an agent under **Proposed agents** and select **Assess this agent's risk**, or start from the **Risk assessment** tab.
+2. Open the **Risk assessment** tab and select **New project** for a blank form. To start from an example, choose one of the 17 proposed agents listed below it.
 3. Answer the questions. Results update as you go.
 4. Use **Download a copy** to move an assessment to another computer, or **Print or save as PDF** to share the results.
 

@@ -325,7 +325,13 @@ footer p{margin:4px 0}
 .ra-narrow{max-width:78ch}
 .ra-start{background:var(--wash);border-top:4px solid var(--gold);padding:24px 28px 28px;margin:0 0 40px}
 .ra-start .row{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end;margin-top:12px}
-.ra-start select{min-width:min(420px,100%);max-width:100%}
+.ra-exl{list-style:none;margin:0 0 32px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:0 32px}
+.ra-exl li{border-top:1px solid var(--rule)}
+.ra-exl button{display:grid;grid-template-columns:44px 1fr;width:100%;height:100%;align-content:start;font:inherit;text-align:left;background:none;border:0;padding:12px 4px;cursor:pointer;color:var(--text)}
+.ra-exl button:hover{background:var(--wash);box-shadow:inset 4px 0 0 var(--gold);padding-left:12px}
+.ra-exl b{color:var(--ink);font-weight:650}
+.ra-exl small{grid-column:2;font-size:14px;color:var(--muted)}
+.btn.big{font-size:16px;padding:11px 24px}
 .ra-bar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;margin:0 0 16px}
 .ra-bar h3{margin:0;font-size:1.35rem;overflow-wrap:anywhere}
 .ra-bar .acts{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
@@ -494,7 +500,7 @@ select.ra-in,input[type=date].ra-in{width:auto;min-width:220px}
     <h1>Agentic AI at CDT: Tasks and Limits</h1>
     <div class="parts">
       <div><h2>Opportunity</h2><p>Where could an agent make work meaningfully better?</p><a class="golink" href="#opportunities">See the 17 proposed agents</a></div>
-      <div><h2>Responsibility</h2><p>What should it be allowed to do, and where should a person remain in charge?</p><a class="golink" href="#assess">Assess an agent's risk</a></div>
+      <div><h2>Responsibility</h2><p>What should it be allowed to do, and where should a person remain in charge?</p><a class="golink" href="#assess">Assess your own project</a></div>
     </div>
   </div>
 </header>
@@ -561,15 +567,15 @@ select.ra-in,input[type=date].ra-in{width:auto;min-width:220px}
 
   <div id="ra-home">
     <div class="ra-start">
-      <h3>Start an assessment</h3>
-      <p class="ra-hint" style="margin:0">Use one assessment per project. Describe the project at a general level: do not enter confidential information, personal data or security details. Your answers are saved only in this browser.</p>
-      <div class="row">
-        <div class="field"><label for="ra-pick">What do you want to assess?</label><select id="ra-pick"></select></div>
-        <button class="btn primary" type="button" id="ra-new">Start assessment</button>
-      </div>
+      <h3>New project</h3>
+      <p class="ra-narrow" style="margin:0 0 16px">Fill in a blank form for your own agentic AI project: a project profile, 11 risk questions and 31 controls.</p>
+      <div class="ra-cta" style="margin:0"><button class="btn primary big" type="button" id="ra-blank">New project</button><span class="btn big ra-file">Open a saved copy<input type="file" id="ra-open" accept=".json,application/json" aria-label="Open a saved copy downloaded from this page"></span></div>
+      <p class="small ra-narrow" style="margin:16px 0 0">Describe the project at a general level. Do not enter confidential information, personal data or security details. Your answers are saved only in this browser.</p>
     </div>
     <div id="ra-list"></div>
-    <p class="ra-cta"><span class="btn ra-file">Open a saved copy<input type="file" id="ra-open" accept=".json,application/json" aria-label="Open a saved copy"></span><span class="small">Opens an assessment downloaded from this page on another computer.</span></p>
+    <h3>Examples</h3>
+    <p class="ra-hint">The 17 proposed agents from the opportunity map. Choosing one fills in part of the project profile, and you can change all of it.</p>
+    <ul class="ra-exl" id="ra-exl"></ul>
     <details class="method">
       <summary>How scoring works</summary>
       <ol>
@@ -923,7 +929,7 @@ function clean(d){
   CIDS.forEach(id => { const k = g(c[id]); const o = {a:ANS.includes(k.a)?k.a:'', n:str(k.n), o:str(k.o,200), d:str(k.d,20)}; if (o.a||o.n||o.o||o.d) x.controls[id] = o; });
   return x;
 }
-const nameOf = x => x.profile['Project name'] || 'Untitled project';
+const nameOf = x => x.profile['Project name'] || 'New project';
 const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset()*6e4).toISOString().slice(0,10); };
 function create(opp, from){
   const x = clean(from ? {...from, id:newId()} : {id:newId(), opp});
@@ -981,7 +987,7 @@ function build(){
     <div class="ra-fix" hidden><p><b>Weakness:</b> ${esc(weak)}</p><p><b>Suggested action:</b> ${esc(act)}</p></div>
     <details class="ra-more"${c.n||c.o||c.d?' open':''}><summary>Evidence, owner and reference</summary><div class="in"><label>Evidence or notes<textarea class="ra-in short" data-k="cn" data-id="${id}">${esc(c.n||'')}</textarea></label><div class="two"><label>Owner<input type="text" class="ra-in" data-k="co" data-id="${id}" value="${esc(c.o||'')}"></label><label>Target date<input type="date" class="ra-in" data-k="cd" data-id="${id}" value="${esc(c.d||'')}"></label></div><p>Reference: ${esc(ref)}</p></div></details></div>`; };
   $('ra-form').innerHTML =
-  `<div class="ra-panel" data-n="0"><h3 tabindex="-1">Project profile</h3><p class="ra-hint">Describe the project at a general level. None of these fields changes the score.</p>${T.fields.map(field).join('')}${nextBtn(1,'Next: risk profile')}</div>
+  `<div class="ra-panel" data-n="0"><h3 tabindex="-1">Project profile</h3><p class="ra-hint">${x.opp ? `Some fields are filled in from example ${x.opp}. Change anything that does not match your project.` : 'Describe your project at a general level.'} None of these fields changes the score.</p>${T.fields.map(field).join('')}${nextBtn(1,'Next: risk profile')}</div>
   <div class="ra-panel" data-n="1" hidden><h3 tabindex="-1">Risk profile</h3><p class="ra-hint">These 11 answers place the project on the matrix. If you are not sure, choose Unsure: it counts as Yes until shown otherwise.</p>${GROUPS.map(([g,t]) => `<div class="ra-group"><h4>${g}</h4><p>${t}</p>${T.risk.filter(r => r[1]===g).map(riskQ).join('')}</div>`).join('')}${nextBtn(2,'Next: controls')}</div>
   <div class="ra-panel" data-n="2" hidden><h3 tabindex="-1">Controls</h3><p class="ra-hint" id="ra-cintro"></p><div class="controls"><div class="field"><label for="ra-filter">Show</label><select id="ra-filter"><option value="">All 31 controls</option><option value="req">Required now</option><option value="gap">Gaps</option><option value="na">Not answered</option></select></div></div><p class="status" id="ra-fstat" aria-live="polite"></p>${THEMES.map(t => `<div class="ra-group" data-theme="${esc(t)}"><h4>${esc(t)}</h4>${T.controls.filter(c => c[1]===t).map(ctrlQ).join('')}</div>`).join('')}${nextBtn(3,'See results')}</div>
   <div class="ra-panel ra-res" data-n="3" hidden></div>`;
@@ -1068,7 +1074,7 @@ function compare(){
   const P = [...mine, ...(S0.examples ? EXS : [])].map(x => ({x, s:score(x), n:nameOf(x)})).sort((a,b) => b.s.finalN-a.s.finalN || a.n.localeCompare(b.n));
   const exBtn = `<button class="btn" type="button" id="ra-ex">${S0.examples ? 'Hide team examples' : 'Show team examples'}</button>`;
   const unf = unfinished ? `<p class="small">${plural(unfinished,'assessment')} not shown because ${unfinished===1?'its':'their'} risk questions are not all answered.</p>` : '';
-  if (!P.length) { box.innerHTML = `<div class="ra-start"><h3>No finished assessments yet</h3><p class="ra-hint" style="margin:0 0 14px">Finish the 11 risk questions for a project and it appears here. The team also scored the 17 proposed agents and one hypothetical project as examples.</p><div class="ra-cta" style="margin:0"><a class="btn primary" style="text-decoration:none" href="#assess">Start an assessment</a>${exBtn}</div></div>${unf}`; return; }
+  if (!P.length) { box.innerHTML = `<div class="ra-start"><h3>No finished assessments yet</h3><p class="ra-hint" style="margin:0 0 14px">Finish the 11 risk questions for your own project and it appears here. The team also scored the 17 proposed agents and one hypothetical project as examples.</p><div class="ra-cta" style="margin:0"><a class="btn primary" style="text-decoration:none" href="#assess">Assess your own project</a>${exBtn}</div></div>${unf}`; return; }
   const A = P.filter(p => p.s.ctrlAnswered), short = p => /^[A-Z]\d+\./.test(p.n) ? p.n.split('.')[0] + (p.x.example && mine.length ? ' (example)' : '') : p.n.length>22 ? p.n.slice(0,20)+'…' : p.n;
   const names = L => L.map(p => esc(p.n)).join('; ');
   const gc = {}; A.forEach(p => p.s.reqd.forEach(c => { const g = gc[c.id] = gc[c.id] || {c, req:0, who:[]}; g.req++; if (c.status==='GAP') g.who.push(p); }));
@@ -1108,8 +1114,10 @@ function agentButtons(){
 const sync = () => { compare(); agentButtons(); };
 
 /* ---------- Events ---------- */
-$('ra-pick').innerHTML = `<option value="">A different project</option><optgroup label="Proposed agents">${D.opps.map(o => `<option value="${o.id}">${o.id}. ${esc(o.name)}</option>`).join('')}</optgroup>`;
-$('ra-new').onclick = () => { create($('ra-pick').value); sync(); $('ra-work').scrollIntoView({block:'start',behavior:'auto'}); window.scrollBy(0,-64); };
+$('ra-exl').innerHTML = D.opps.map(o => `<li><button type="button" data-example="${o.id}"><span class="ra-id">${o.id}</span><b>${esc(o.name)}</b><small>${esc(o.function)}</small></button></li>`).join('');
+const toForm = () => { $('ra-work').scrollIntoView({block:'start',behavior:'auto'}); window.scrollBy(0,-64); };
+$('ra-exl').onclick = e => { const b = e.target.closest('[data-example]'); if (b) { create(b.dataset.example); sync(); toForm(); } };
+$('ra-blank').onclick = () => { create(''); sync(); toForm(); $('ra-p0').focus({preventScroll:true}); };
 $('ra-back').onclick = () => { home(); sync(); window.scrollTo(0,0); };
 $('ra-copy').onclick = () => download(fileName(cur)+'.json', JSON.stringify({type:'cdt-agentic-risk', template:T.version, assessment:cur}, null, 1), 'application/json');
 $('ra-open').onchange = async e => {
